@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shelf admin</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<nav><div class="wrap">
+<a class="brand" href="/">school game shelf <b>ADMIN</b></a>
+<a class="back" href="/">view site</a>
+<button id="logout" hidden>sign out</button>
+</div></nav>
+
+<main class="wrap">
+<p id="boot" class="dim" role="status">Checking sign-in…</p>
+
+<section id="signin" class="panel narrow" hidden>
+<h1>admin sign-in</h1>
+<p class="dim">Only the site's administrator can add, edit or remove games.</p>
+<form id="loginform">
+<label for="pw">Password</label>
+<input id="pw" type="password" autocomplete="current-password" required>
+<button class="primary" id="loginbtn">Sign in</button>
+</form>
+<p class="err" id="loginerr" role="alert"></p>
+</section>
+
+<section id="dash" hidden>
+<div class="tiles" id="tiles">
+<div><span id="s-games">–</span><small>games in library</small></div>
+<div><span id="s-pub">–</span><small>published</small></div>
+<div><span id="s-feat">–</span><small>featured</small></div>
+<div><span id="s-store">–</span><small>cover storage used</small></div>
+</div>
+
+<div class="cols">
+<section class="panel" aria-labelledby="formtitle">
+<h2 id="formtitle">add a game</h2>
+<form id="gameform" novalidate>
+<label for="f-title">Title</label><input id="f-title" maxlength="80" required>
+<label for="f-url">Game link</label><input id="f-url" maxlength="500" placeholder="https://…" required>
+<p class="dim small">The page where the game plays. It must start with https://</p>
+<label for="f-desc">Description</label><textarea id="f-desc" rows="3" maxlength="600"></textarea>
+<div class="two">
+<div><label for="f-by">Made by</label><input id="f-by" maxlength="60"></div>
+<div><label for="f-year">Release year</label><input id="f-year" type="number" min="1970" max="2100"></div>
+</div>
+<div class="two">
+<div><label for="f-cat">Category</label><select id="f-cat"><option value="inc">Incremental</option><option value="other">Other games</option></select></div>
+<div><label for="f-plat">Platform</label><input id="f-plat" maxlength="40" placeholder="Web" list="platforms"></div>
+</div>
+<datalist id="platforms"><option value="Web"><option value="Galaxy"><option value="Flash"><option value="itch.io"></datalist>
+<label for="f-cover">Cover picture</label>
+<div class="coverrow"><div id="f-preview" class="preview"><span>No picture</span></div>
+<div><input id="f-cover" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" id="f-nocover" hidden>Remove picture</button>
+<p class="dim small">JPG, PNG or WebP. It's resized to 640×480 before uploading.</p></div></div>
+<fieldset><legend class="sr">Options</legend>
+<label class="check"><input type="checkbox" id="f-pub" checked> Published (visitors can see it)</label>
+<label class="check"><input type="checkbox" id="f-feat"> Featured</label>
+<label class="check"><input type="checkbox" id="f-tab"> Open in a new tab (for sites that block playing inside other pages)</label>
+</fieldset>
+<div class="progress" id="prog" hidden><div id="progbar"></div></div>
+<p class="err" id="formerr" role="alert"></p>
+<p class="ok" id="formok" role="status"></p>
+<div class="actions"><button class="primary" id="savebtn">Add game</button><button type="button" id="cancelbtn" hidden>Cancel edit</button></div>
+</form>
+</section>
+
+<section class="panel" aria-labelledby="listtitle">
+<div class="listhead"><h2 id="listtitle">library</h2><input id="filter" type="search" placeholder="filter" aria-label="Filter games"></div>
+<p class="dim" id="empty" hidden>No games yet. Add your first one with the form.</p>
+<ul id="list" class="list"></ul>
+</section>
+</div>
+</section>
+</main>
+
+<dialog id="confirm">
+<p id="confirmtext"></p>
+<div class="actions"><button class="danger" id="confirmyes">Delete</button><button id="confirmno">Cancel</button></div>
+</dialog>
+
+<script src="admin.js"></script>
+</body>
+</html>

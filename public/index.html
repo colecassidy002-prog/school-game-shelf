@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Game Shelf</title>
+<meta name="claude:search" content="A dark purple game portal for popular incremental and idle web games plus classics like Bloons Tower Defense. Browse rows of game cards with cover pictures, play games right on the page, pin favorites and back up save codes. Like an incremental game site or arcade launcher.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Game-portal layout: slim top bar, curved purple hero, sections of thumbnail cards with a dark caption strip */
+:root{--bg:#141019;--bar:#0f0c14;--card:#211a2c;--card2:#2c2240;--line:#3a2d52;--ink:#efe9fa;--dim:#a99cc4;--purple:#a855f7;--deep:#5b21b6;--gold:#fbbf24;--mono:"JetBrains Mono",ui-monospace,monospace;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Nunito Sans",system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:var(--mono);text-wrap:balance}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:#0f0c14;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+input:focus,textarea:focus{border-color:var(--purple);outline:none}
+button,.btn{font:inherit;font-weight:700;border:0;background:var(--card2);color:var(--ink);border-radius:6px;padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{background:var(--line)}
+.primary{background:var(--purple);color:#fff}.primary:hover{background:#b874ff}
+button:disabled{opacity:.5;cursor:default}
+.dim{color:var(--dim);font-size:.9rem}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:#0f0c14ee;backdrop-filter:blur(6px);border-bottom:1px solid #ffffff10}
+nav .wrap{display:flex;align-items:center;gap:18px;height:52px}
+.brand{font-family:var(--mono);font-weight:800;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand b{font-size:.7rem;background:var(--gold);color:#1a1300;padding:1px 6px;border-radius:3px}
+nav .links{display:flex;gap:14px}
+nav .links a{color:var(--dim);text-decoration:none;font-weight:600}
+nav .links a:hover{color:var(--ink)}
+@media(max-width:640px){nav .links{display:none}}
+</style>
+<nav><div class="wrap">
+<a class="brand" href="#top">school game shelf <b>PLAY</b></a>
+<div class="links"><a href="#find">search</a><a href="#mine-sec">my games</a><a href="#inc-sec">incremental</a><a href="#other-sec">other</a></div>
+</div></nav>
+
+<style>
+.hero{background:linear-gradient(180deg,#2a1155 0%,#5b21b6 70%,#7c3aed 100%);border-radius:0 0 50% 50%/0 0 60px 60px;padding:56px 0 64px}
+.hero h1{font-size:clamp(1.6rem,4.5vw,2.5rem);letter-spacing:-.5px}
+.hero p{max-width:62ch;margin:10px 0 18px;color:#e4d8ff}
+form.add{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;max-width:760px}
+form.add input{background:#170c2ecc;border-color:#ffffff30}
+@media(max-width:620px){form.add{grid-template-columns:1fr}}
+#status{margin-top:10px;color:#d6c7f7}
+#msg:empty{display:none}
+#msg{color:var(--gold);font-weight:700}
+</style>
+<header class="hero" id="top"><div class="wrap">
+<h1>one more upgrade, then homework</h1>
+<p>Your shelf of incremental games and classics. Open a card for details, play it right here, pin the ones you like, and add any game by its link.</p>
+<form class="add" id="add">
+<input id="name" placeholder="game name" aria-label="Game name" required maxlength="80">
+<input id="url" placeholder="paste the game's link" aria-label="Game link" required maxlength="500">
+<button class="primary" id="addbtn" disabled>add game</button>
+</form>
+<button id="addrom" type="button" style="margin-top:10px;background:#170c2ecc">+ add a ROM from your computer</button>
+<p class="dim" id="msg" role="alert"></p>
+<p class="dim" id="status" role="status">Loading your shelf…</p>
+</div></header>
+
+<style>
+main{padding-bottom:60px}
+.sec{display:flex;align-items:baseline;gap:12px;margin:40px 0 14px;scroll-margin-top:70px}
+.sec h2{font-size:1.6rem}
+.sec span{font-family:var(--mono);color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{position:relative;background:var(--card);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;min-width:0;box-shadow:0 2px 0 #0006;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0009,0 0 0 2px var(--purple)}
+.card[hidden],.sec[hidden],.grid[hidden]{display:none}
+.thumb{display:block;width:100%;aspect-ratio:4/3;padding:0;border:0;border-radius:0;background:#2a2138;cursor:pointer;overflow:hidden}
+.thumb:hover{background:#2a2138}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb img.icon,#info .ipic img.icon{object-fit:contain;padding:14% 30%;image-rendering:pixelated;background:radial-gradient(circle,#3b2d57,#2a2138)}
+.thumb .noimg{font-family:var(--mono);font-size:1.15rem;color:#cbbbe8;padding:12px;text-align:center;white-space:normal;line-height:1.3}
+.cap{padding:9px 11px 11px;display:flex;flex-direction:column;gap:3px;flex:1}
+.cap h3{font-family:"Nunito Sans",sans-serif;font-size:1rem;font-weight:700;overflow-wrap:anywhere}
+.meta{display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem;color:var(--dim);font-variant-numeric:tabular-nums}
+.meta .r{margin-left:auto;color:var(--gold)}
+.about{font-size:.85rem;color:#cfc4e4;margin:2px 0 0}
+.acts{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+.acts button{padding:5px 10px;font-size:.85rem}
+.tag{position:absolute;top:8px;right:8px;font-size:.72rem;font-weight:700;background:#000a;color:#fff;border-radius:4px;padding:1px 6px;pointer-events:none}
+.searchbox{margin-top:28px}
+#find{font-size:1.1rem;padding:14px 16px;border:2px solid var(--line);border-radius:10px;background:var(--card)}
+#find:focus{border-color:var(--purple)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:26px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border-radius:99px;padding:5px 14px;background:var(--card);font-weight:700}
+.chip[aria-pressed="true"]{background:var(--purple);color:#fff}
+#plat,#glist{width:auto;min-width:170px;padding:6px 10px}
+.rank{position:absolute;top:8px;left:8px;font:800 .8rem var(--mono);background:var(--gold);color:#1a1300;border-radius:4px;padding:1px 6px;pointer-events:none}
+#nores:empty{display:none}
+.empty{grid-column:1/-1;padding:24px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+</style>
+<main class="wrap">
+<div class="searchbox"><label for="find" class="sr">Search games</label><input id="find" type="search" placeholder="🔍  Search 83 games by name…" autocomplete="off"></div>
+<div class="filters">
+<div class="chips" id="cats" role="group" aria-label="Category">
+<button class="chip" data-cat="all" aria-pressed="true">all</button><button class="chip" data-cat="inc" aria-pressed="false">incremental</button><button class="chip" data-cat="other" aria-pressed="false">other games</button><button class="chip" data-cat="mine" aria-pressed="false">made here</button>
+</div>
+<select id="plat" aria-label="Platform"><option value="">every platform</option></select>
+<select id="glist" aria-label="Galaxy list"><option value="">all Galaxy games</option><option value="playcount">most played on Galaxy</option><option value="playtime">most hours played</option><option value="faves">most favorited</option><option value="top">top rated</option><option value="recent">recently updated</option><option value="new">newest on Galaxy</option></select>
+</div>
+<p class="dim" id="nores" role="status"></p>
+<div class="sec" id="mine-sec"><h2>my games</h2><span id="count">0</span></div>
+<div class="grid" id="mine"></div>
+<div class="sec" id="feat-sec"><h2>featured</h2></div>
+<div class="grid" id="feat"></div>
+<div class="sec" id="recent-sec"><h2>recently added</h2></div>
+<div class="grid" id="recent"></div>
+<div class="sec" id="site-sec"><h2>made here</h2><span>ROM games on this site</span></div>
+<div class="grid" id="site"></div>
+<div class="sec" id="inc-sec"><h2>incremental</h2><span>most played and top rated</span></div>
+<div class="grid" id="picks"></div>
+<div class="sec" id="other-sec"><h2>other games</h2></div>
+<div class="grid" id="others"></div>
+
+<style>
+.help{margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.help div{background:var(--card);border-radius:8px;padding:14px 16px;border-top:3px solid var(--purple)}
+.help h3{font-size:1rem;margin-bottom:4px}
+.help p{margin:0}
+</style>
+<section class="help">
+<div><h3>your progress</h3><p class="dim">Each game saves itself in the browser you play it in. Use the same browser every time, and don't clear its site data.</p></div>
+<div><h3>back up a save</h3><p class="dim">Use the game's Export save option, then paste the code into that game's Edit box. To move it, copy it out and use the game's Import.</p></div>
+<div><h3>credits</h3><p class="dim">Pictures and ratings for the Galaxy games come from galaxy.click and belong to each game's creator.</p></div>
+</section>
+</main>
+
+<style>
+dialog{width:min(520px,calc(100% - 32px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:20px}
+dialog::backdrop{background:#06040acc}
+dialog h3{font-size:1.3rem}
+label{display:block;font-weight:700;margin:12px 0 4px}
+.picrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#epic{width:120px;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#2a2138;display:grid;place-items:center;flex:none}
+#epic img{width:100%;height:100%;object-fit:cover;display:block}
+#dmsg:empty{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+</style>
+<dialog id="dlg">
+<h3 id="dtitle"></h3>
+<label>Picture</label>
+<div class="picrow"><div id="epic"></div><div class="row" style="margin:0"><button id="pickimg" type="button">Upload picture</button><button id="clearimg" type="button">No picture</button></div><input type="file" id="file" accept="image/*" hidden></div>
+<label for="ename">Name</label><input id="ename" maxlength="80">
+<label for="eurl">Link</label><input id="eurl" maxlength="500">
+<label for="enote">Notes</label><textarea id="enote" rows="2" maxlength="2000" placeholder="Where you're at, what to buy next"></textarea>
+<label for="esave">Save code backup</label><textarea id="esave" rows="4" placeholder="Paste the game's exported save here"></textarea>
+<p class="dim" id="dmsg" role="alert"></p>
+<div class="row"><button class="primary" id="esavebtn">Save changes</button><button id="copy">Copy save code</button><button id="close">Close</button><button id="del">Remove game</button></div>
+</dialog>
+
+<style>
+#info{width:min(640px,calc(100% - 32px));padding:0;overflow:hidden}
+#info .ipic{aspect-ratio:16/9;background:#2a2138;display:grid;place-items:center}
+#info .ipic img{width:100%;height:100%;object-fit:cover;display:block}
+#info .ipic .noimg{font-family:var(--mono);font-size:1.4rem;color:#cbbbe8;padding:16px;text-align:center}
+#info .ibody{padding:18px 20px 20px}
+#info h3{font-size:1.5rem}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0;font-size:.9rem}
+#info dt{color:var(--dim)}#info dd{margin:0}
+#iabout{margin:10px 0 0;max-width:62ch}
+</style>
+<dialog id="info" aria-labelledby="ititle">
+<div class="ipic" id="ipic"></div>
+<div class="ibody">
+<h3 id="ititle"></h3>
+<p id="iabout"></p>
+<dl id="ifacts"></dl>
+<div class="row"><button class="primary" id="iplay">▶ play</button><button id="ipin"></button><a class="btn" id="isite" target="_blank" rel="noopener">open game site</a><button id="iclose">close</button></div>
+</div>
+</dialog>
+
+<dialog id="romdlg">
+<h3>add a ROM</h3>
+<p class="dim">Only add games you're allowed to play, like homebrew games whose creators share them. The file is saved in this browser only and is never uploaded.</p>
+<label for="romfile">ROM file</label><input type="file" id="romfile">
+<label for="romname">Game name</label><input id="romname" maxlength="80">
+<label for="romcore">Console</label>
+<select id="romcore" style="width:100%;font:inherit;color:var(--ink);background:#0f0c14;border:1px solid var(--line);border-radius:6px;padding:8px 10px">
+<option value="nes">NES</option><option value="snes">Super Nintendo (SNES)</option><option value="gb">Game Boy / Game Boy Color</option><option value="gba">Game Boy Advance</option><option value="n64">Nintendo 64</option><option value="nds">Nintendo DS</option><option value="segaMD">Sega Genesis / Mega Drive</option><option value="segaMS">Sega Master System</option><option value="segaGG">Sega Game Gear</option><option value="psx">PlayStation</option><option value="atari2600">Atari 2600</option>
+</select>
+<p class="dim" id="rommsg" role="alert"></p>
+<div class="row"><button class="primary" id="romok">Add game</button><button id="romcancel">Cancel</button></div>
+</dialog>
+
+<style>
+#player{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:10}
+#player.on{display:flex}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--bar);border-bottom:2px solid var(--purple)}
+#bar h3{margin-right:auto;font-size:1.1rem}
+#hint{width:100%;margin:0;font-size:.8rem;color:var(--dim)}
+#frame{flex:1;width:100%;border:0;background:#fff}
+</style>
+<div id="player" role="dialog" aria-label="Game player">
+<div id="bar"><h3 id="ptitle"></h3><button id="pfull">Full screen</button><a class="btn" id="pnew" target="_blank" rel="noopener">Open in new tab</a><button class="primary" id="pclose">Back to shelf</button>
+<p id="hint">Game stays blank or shows an error? That site doesn't allow playing inside other pages, so use Open in new tab for that one.</p></div>
+<iframe id="frame" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>
+</div>
+
+<script>
+/* ===== YOUR OWN ROM GAMES =====
+   To add a ROM for everyone: put the file in the "games" folder next to this file,
+   then copy the example line below into MY_ROMS, remove the // at the start, and change it.
+   core is the console: nes, snes, gb, gba, n64, nds, segaMD, segaMS, segaGG, psx, atari2600
+*/
+const MY_ROMS=[
+ // {name:"My Game", rom:"games/my-game.gba", core:"gba", by:"Your name", about:"One sentence about the game.", date:"2026-12-20"},
+];
+const GX=(id,name,by,img,hearts,stars,about,ranks)=>({name,url:"https://galaxy.click/play/"+id,by,img:"https://galaxy.click/thumb/large/"+img+".webp",hearts,stars,about,cat:"inc",src:"Galaxy",ranks:ranks||{}});
+/* Galaxy games and where each ranked on Galaxy's lists (checked December 14, 2026) */
+const PICKS=[
+ GX(109,"Fundamental","awWhy","109",1476,4.4,"A relaxed idle game about exploring the universe, with something new every few minutes.",{"playcount":1,"playtime":1,"faves":4}),
+ GX(43,"Check Back","MarcElAcoplao","43-1701927040163",819,4.3,"Click buttons, earn XP and unlock new features as you go.",{"playcount":2,"playtime":8,"faves":15}),
+ GX(527,"Points Progression","Troxi","527-1769885711441",457,3.5,"A slow game about points, with new layers that change how they grow.",{"playcount":3,"playtime":5,"faves":26,"recent":8}),
+ GX(470,"Celestial Incremental","Icecreamdude","470-1793467121001",1070,4.2,"A huge layered game that pushes The Modding Tree further than usual.",{"playcount":4,"playtime":3,"faves":10}),
+ GX(233,"The Silly Caverns","ambwuwu","233-1710989370380",1138,4.2,"Mine ores from common to one-in-a-quadrillion and craft absurdly strong pickaxes.",{"playcount":5,"playtime":2,"faves":8}),
+ GX(7,"DodecaDragons","Demonin","7",1958,4.5,"Raise your dragon and build an empire around it.",{"playcount":6,"playtime":7,"faves":1,"top":18}),
+ GX(506,"One Trillion Free Draws","ducdat0507","506-1738073992148",1651,4.4,"Try to draw every one of your trillion free cards.",{"playcount":7,"playtime":12,"faves":2}),
+ GX(314,"Shark Incremental","MrRedShark77","314-1762531393622",945,4.6,"An incremental game all about sharks.",{"playcount":8,"playtime":9,"faves":12,"top":17}),
+ GX(30,"Incremental Mass Rewritten","MrRedShark77","30",975,4.4,"Grow your mass through layer after layer of upgrades.",{"playcount":9,"playtime":10,"faves":11,"top":29}),
+ GX(733,"Rejected Draft","Kuzzi","733-1779436755651",484,4.2,"A trashed doodle fights community-drawn sketches on an idle climb for revenge.",{"playcount":10,"playtime":4,"faves":25}),
+ GX(262,"The Point Tree","randim82","262-1773622184356",664,4,"A Prestige Tree-style game about piling up points.",{"playcount":11,"playtime":14,"faves":18}),
+ GX(54,"Calculator Evolution","Spotky1004","54",1554,4.5,"Upgrade a calculator through four prestige layers.",{"playcount":12,"playtime":13,"faves":3,"top":24}),
+ GX(667,"Birb","hwonze","667-1790896039445",853,4.6,"Start as a little bird eating popcorn and grow into a cosmic force.",{"playcount":14,"playtime":6,"faves":13,"top":6}),
+ GX(522,"Spice Idle","Zakuro","522-1741826409837",281,4.1,"Collect spices from across the universe.",{"playcount":15,"playtime":17}),
+ GX(40,"The Communitree!","ducdat0507","40",494,4.4,"A Modding Tree game built from pieces of other Modding Tree games.",{"playcount":16,"playtime":18,"faves":24}),
+ GX(893,"A Game of Chance","gameofchancedev","893-1789892917445",284,4.3,"Start with one coin and push your luck.",{"playcount":18,"playtime":21}),
+ GX(19,"Algebraic Progression","randomtuba","19-1743516456789",400,4.4,"A math incremental built around algebra.",{"playcount":19,"playtime":16}),
+ GX(501,"Download RAM Idle 2","Luis0413","501-1735837421857",1236,4.7,"The sequel turns into a creepy hacking story. About 5 to 13 hours.",{"playcount":20,"playtime":19,"faves":6,"top":4}),
+ GX(726,"Check Back Reclocked","MarcElAcoplao","726-1774685902197",215,4.1,"A remake of Check Back from the same developer.",{"playcount":21,"playtime":27}),
+ GX(474,"SC2FMFR","Schrottii","474-1739988518566",417,4,"A huge, long idle and merge game with a devoted following.",{"playcount":22,"playtime":20,"faves":29}),
+ GX(477,"EXP Simulator","Zakuro","477-1730833747439",248,4,"An incremental about leveling up.",{"playcount":23,"playtime":30}),
+ GX(415,"The Galactic Tree","C00LB0R1S","415-1776520498566",368,4.2,"A space-themed Prestige Tree game with 10+ hours of content and secrets.",{"playcount":24,"playtime":24}),
+ GX(333,"Download RAM Idle","Luis0413","333-1711472951925",1266,4.7,"A weird program needs a huge amount of RAM, so download it faster and faster. About 5 to 13 hours.",{"playcount":25,"playtime":28,"faves":5,"top":2}),
+ GX(12,"Prestige Tree","Jacorb","12",551,4.6,"The classic tree of prestige layers that inspired many other games.",{"playcount":26,"playtime":25,"faves":21,"top":14}),
+ GX(318,"The Mario Maker 2 Tree","AngryStar6K","318-1710668341828",143,3.8,"A Modding Tree game themed on Super Mario Maker 2.",{"playcount":27,"playtime":22}),
+ GX(653,"The Timewall Tree Remake","xiao7sanlian","653-1768117369020",121,3.5,"A Prestige Tree-style game about stacking more and more Timewall.",{"playcount":28,"recent":6}),
+ GX(570,"BIOTOMATA","Talos0248","570-1752879778058",1183,4.7,"A sci-fi incremental with strategy and a story. Best in full screen.",{"playcount":29,"faves":7,"top":1}),
+ GX(634,"Multiversal Warrior","Ontrekin","634-1765991045852",277,4.1,"Break past each universe's limits and move on to a stronger one.",{"playcount":30}),
+ GX(72,"Theory of Magic (Arcanum)","mathiashjelm","72",565,4.6,"Rise from stable hand to master of arcane power.",{"playtime":23,"faves":20,"top":20}),
+ GX(712,"Ensis IDLE","Cerbion","712-1788523594826",174,3.8,"A text-based dark fantasy idle game, still early in development.",{"playtime":26}),
+ GX(23,"Array Game","Demonin","23",326,4.4,"An incremental loosely based on a notation for huge numbers.",{"playtime":29}),
+ GX(490,"Terraformental","Shadowsand","490-1734121510222",1082,4.7,"Survive on an unknown planet, and maybe tame it, in a semi-idle game.",{"faves":9,"top":5}),
+ GX(124,"Shark Game: New Frontiers","base4","124-1687386211765",829,4.6,"Play a shark: catch fish, hire animals, build machines and uncover a mystery.",{"faves":14,"top":9}),
+ GX(552,"Little Dig Game","bickenbones","552-1747100637532",816,4.7,"A short game, about 40 minutes, sending workers to strip a planet for resources.",{"faves":16,"top":3}),
+ GX(724,"Ink Remnant","Bells_Under_Water","724-1779062753890",571,4.6,"A short unfolding incremental about storytelling and exploration.",{"faves":19,"top":13}),
+ GX(44,"CLEANSED","yhvr","44",545,4.4,"Bring light back to a dark world.",{"faves":22,"top":30}),
+ GX(538,"What Lurks Below","whatlurksbelow","538-1744356455352",544,4.6,"A spooky story incremental set in 1881.",{"faves":23,"top":11}),
+ GX(133,"LORED","Drillur","133-1740341964445",443,4.4,"A deep idle game that's also out on Steam.",{"faves":27}),
+ GX(71,"The Alterhistorian's Conquest","Scar","71",417,4.5,"A long incremental adventure. Best in full screen.",{"faves":28,"top":25}),
+ GX(22,"Incremental God Tree","Icecreamdude","22",413,4.2,"An earlier Modding Tree game from the maker of Celestial Incremental.",{"faves":30}),
+ GX(826,"Booster Pack Heroes","stidsholt","826-1789730665994",267,4.6,"Open booster packs and collect foil heroes.",{"top":7}),
+ GX(949,"The Christmas Tree","theothertallguy","949-1796103511419",218,4.6,"An advent calendar with a new layer each day.",{"top":8,"recent":2}),
+ GX(709,"Budgie's Bug Shop","glumleaf","709-1772584350226",230,4.6,"Catch tons of bugs and run a shop full of parakeets.",{"top":10}),
+ GX(535,"Astro Prospector Prologue","delunado","535-1743357154198",286,4.6,"Mine asteroids and fight SpaceCorp in an incremental shooter.",{"top":15}),
+ GX(764,"No Blink Allowed Prologue","seto_itchy","764-1778331525853",135,4.6,"Stop the clock close to zero, collect shards and fill a huge skill tree.",{"top":16}),
+ GX(2,"Advent Incremental","thepaperpilot","2",226,4.6,"An incremental made to be played like an advent calendar.",{"top":19}),
+ GX(892,"Legendum","vadeum","892-1789655946560",81,4.6,"An idle RPG: become as legendary as you can before old age.",{"top":21}),
+ GX(505,"The Climb - Demo","Motas","505-1740182888690",338,4.5,"Climb a tower that appeared 500 years ago.",{"top":22}),
+ GX(831,"dreamcore95.exe","Atovange","831-1783806493961",189,4.5,"A dreamcore incremental with a vaporwave look.",{"top":23}),
+ GX(135,"The First Alkahistorian","galaxy","135-1688225363068",360,4.5,"Experiment with the four elements to find a cure for your father.",{"top":27}),
+ GX(144,"Ballad of Heroes","Jaghancement","144-1689424331904",239,4.5,"A story-driven RPG idle game.",{"top":28}),
+ GX(822,"JJT Incremental Game","RobotLoves","822-1782934030167",64,2.6,"A brand-new incremental from a new developer.",{"recent":1}),
+ GX(673,"Infinite Conquest","infiniteconquest","673-1791645068202",90,2.7,"An idle conquest game.",{"recent":3}),
+ GX(928,"Von Neumann","veltes","928-1793031000301",49,4,"Explore the galaxy with self-replicating probes.",{"recent":4}),
+ GX(959,"The Achievement Tree","thecoolcookie366","959-1797142162191",20,3.3,"A silly tree game built around achievements.",{"recent":5,"new":1}),
+ GX(958,"Keystroke","Zevrin","958-1797199676371",10,2.8,"Every key you press makes a letter. Upgrade to type faster.",{"recent":7,"new":2}),
+ GX(654,"Lord of Idle","grapedutch","654-1776181698307",93,2.9,"An idle action RPG inspired by hack-and-slash games.",{"recent":9}),
+ GX(623,"rock[et]","progress","623-1776552500678",52,3.2,"Crash-land on a strange planet and break asteroids for minerals.",{"recent":10}),
+ GX(883,"Coffee Shop","Moosiqe","883-1797035763745",132,4.1,"Grow a coffee shop as far as it will go.",{"recent":11}),
+ GX(944,"Scrapyard Robot","DadddyDarko","944-1794681019300",24,4.3,"Repair scrap robots in a scrapyard.",{"recent":12}),
+ GX(957,"The Lego Tree","IkTheFirst","957-1796920502336",35,3.7,"A Modding Tree game about Lego.",{"recent":13,"new":3}),
+ GX(929,"re:Form Kingdom","seiyria","929-1792610556201",46,4,"Send heroes to conquer lands, trade and find collectibles.",{"recent":14}),
+ GX(956,"Flamey","BitBox-Studio","956-1796597314366",80,4.4,"A little soot creature tends a dying flame in a world without light.",{"recent":15,"new":4}),
+ GX(641,"Super Rarity Orbs","randim82","641-1772246394569",174,3.7,"Roll for rarer and rarer orbs, then rebirth.",{"recent":16}),
+ GX(955,"Dwarven Digging Machine","Voley","955-1796397462569",10,3.7,"Command dwarves building a giant digging machine.",{"recent":17,"new":5}),
+ GX(954,"Block Incremental","Starsea","954-1796641923270",17,3.3,"Click to fill blocks.",{"recent":18,"new":6}),
+ GX(947,"Immortality Idle 2","cbradley27","947-1796041798810",13,2.5,"Pick daily activities to survive in a cultivation-style time management game.",{"recent":20}),
+ GX(952,"Primordial Elements","PretorianRealm","952-1796167541363",20,3.8,"An incremental about the elements.",{"new":8}),
+ GX(951,"Revive The Beast","Pebble","951-1796166542964",12,3.6,"A short story game where you revive animals by drawing patterns.",{"new":9}),
+ GX(950,"SCRACCHEN","TeamWakuWaku","950-1796098720082",51,4.4,"A creepy 1-bit incremental about scratching an itch.",{"new":10}),
+ {name:"Incremancer",img:"https://incremancer.gti.nz/favicon.ico",icon:true,url:"https://incremancer.gti.nz/",about:"Raise a zombie horde and take over town after town.",cat:"inc",tab:true},
+ {name:"Antimatter Dimensions",img:"https://galaxy.click/thumb/large/24-1686322921811.webp",url:"https://ivark.github.io/AntimatterDimensions/",about:"Buy dimensions, break infinity, and keep going.",cat:"inc"},
+ {name:"Universal Paperclips",img:"https://www.decisionproblem.com/paperclips/mobile-title.png",url:"https://www.decisionproblem.com/paperclips/index2.html",about:"Make paperclips. It gets much bigger than that.",cat:"inc"},
+ {name:"A Dark Room",img:"https://adarkroom.doublespeakgames.com/img/adr.png",icon:true,url:"https://adarkroom.doublespeakgames.com/",about:"Starts with a fire and turns into an adventure.",cat:"inc"},
+ {name:"Kittens Game",img:"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1097410/d6abce15a3943708e564bedd3e5dbf421d1b887b/header.jpg",url:"https://kittensgame.com/web/",about:"Run a village of cats, slowly and deeply.",cat:"inc"},
+ {name:"Trimps",img:"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1877960/header.jpg",url:"https://trimps.github.io/",about:"Lead little Trimps to gather, build and fight.",cat:"inc"},
+ {name:"Evolve",img:"https://pmotschmann.github.io/Evolve/evolved-light.ico",icon:true,url:"https://pmotschmann.github.io/Evolve/",about:"Grow a species from a single cell to space travel.",cat:"inc"},
+ {name:"Melvor Idle",img:"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1267910/header.jpg",url:"https://melvoridle.com/",about:"RuneScape-style skills you level while idle.",cat:"inc",tab:true},
+ {name:"Candy Box 2",img:"https://candybox2.github.io/favicon.png",icon:true,url:"https://candybox2.github.io/",about:"Collect candy, buy gear, go on silly quests.",cat:"inc"},
+ {name:"Swarm Simulator",img:"https://www.swarmsim.com/apple-touch-icon-180x180-precomposed.png",icon:true,url:"https://www.swarmsim.com/",about:"Hatch bugs that hatch more bugs.",cat:"inc"},
+ {"name":"Racing Limits","url":"https://www.crazygames.com/embed/racing-limits","img":"https://imgs.crazygames.com/racing-limits_16x9/20250711091800/racing-limits_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Weave through city and highway traffic in four race modes.","cat":"other","src":"CrazyGames","likes":3000000,"platform":"Web"},
+ {"name":"Smash Karts","url":"https://www.crazygames.com/embed/smash-karts","img":"https://imgs.crazygames.com/smash-karts_16x9/20261210160613/smash-karts_16x9-cover.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Online kart battles: grab power-ups and knock out other karts.","cat":"other","src":"CrazyGames","likes":1800000,"platform":"Web"},
+ {"name":"Traffic Rider","url":"https://www.crazygames.com/embed/traffic-rider-vvq","img":"https://imgs.crazygames.com/traffic-rider-vvq_16x9/20250526021507/traffic-rider-vvq_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Ride a motorbike through traffic in first person, with a full career mode.","cat":"other","src":"CrazyGames","likes":1500000,"platform":"Web"},
+ {"name":"Sky Riders","url":"https://www.crazygames.com/embed/sky-riders-buk","img":"https://imgs.crazygames.com/sky-riders-buk_16x9/20240206045724/sky-riders-buk_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Drive at high speed across tricky tracks in the sky.","cat":"other","src":"CrazyGames","likes":1200000,"platform":"Web"},
+ {"name":"Rally Racer Dirt","url":"https://www.crazygames.com/embed/rally-racer-dirt","img":"https://imgs.crazygames.com/rally-racer-dirt_16x9/20260220034629/rally-racer-dirt_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Drift rally cars over asphalt, dirt and hills.","cat":"other","src":"CrazyGames","likes":1200000,"platform":"Web"},
+ {"name":"Mr. Racer","url":"https://www.crazygames.com/embed/mr-racer---car-racing","img":"https://imgs.crazygames.com/mr-racer---car-racing_16x9/20250829075007/mr-racer---car-racing_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Speed supercars through busy streets and beat the challenges.","cat":"other","src":"CrazyGames","likes":540000,"platform":"Web"},
+ {"name":"Crazy Flips 3D","url":"https://www.crazygames.com/embed/crazy-flips-3d","img":"https://imgs.crazygames.com/crazy-flips-3d_16x9/20251020061837/crazy-flips-3d_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Land frontflips, backflips and gainers off high cliffs.","cat":"other","src":"CrazyGames","likes":567000,"platform":"Web"},
+ {"name":"Offroad Island","url":"https://www.crazygames.com/embed/offroad-island","img":"https://imgs.crazygames.com/offroad-island_16x9/20240304095255/offroad-island_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Explore an island in trucks, quads and bikes.","cat":"other","src":"CrazyGames","likes":165000,"platform":"Web"},
+ {"name":"Demolition Derby 3","url":"https://www.crazygames.com/embed/demolition-derby-3","img":"https://imgs.crazygames.com/demolition-derby-3_16x9/20250528102730/demolition-derby-3_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Smash cars in an open-world derby with 100 vehicles to upgrade.","cat":"other","src":"CrazyGames","likes":269000,"platform":"Web"},
+ {"name":"Parking Fury 3D: Side Hustle","url":"https://www.crazygames.com/embed/parking-fury-3d-side-hustle","img":"https://imgs.crazygames.com/parking-fury-3d-side-hustle_16x9/20240917014611/parking-fury-3d-side-hustle_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Drive taxis, ambulances and more through the city and park them just right.","cat":"other","src":"CrazyGames","likes":119000,"platform":"Web"},
+ {"name":"Geometry Game","url":"https://www.crazygames.com/embed/geometry-dash-online","img":"https://imgs.crazygames.com/games/geometry-dash-online/cover_16x9-1732744370399.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Jump to the beat over spikes and obstacles. One slip and you start over.","cat":"other","src":"CrazyGames","likes":1100000,"platform":"Web"},
+ {"name":"Cut the Rope","url":"https://www.crazygames.com/embed/cut-the-rope-ebx","img":"https://imgs.crazygames.com/cut-the-rope-ebx_16x9/20240530085010/cut-the-rope-ebx_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Cut ropes to swing candy into Om Nom's mouth and collect the stars.","cat":"other","src":"CrazyGames","likes":134000,"platform":"Web"},
+ {"name":"House of Hazards","url":"https://www.crazygames.com/embed/house-of-hazards","img":"https://imgs.crazygames.com/house-of-hazards_16x9/20250108101728/house-of-hazards_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Do chores around the house while friends set off traps. Great with 2 to 4 players.","cat":"other","src":"CrazyGames","likes":339000,"platform":"Web"},
+ {"name":"Bloxd.io","url":"https://www.crazygames.com/embed/bloxdhop-io","img":"https://imgs.crazygames.com/bloxdhop-io_16x9/20261027023447/bloxdhop-io_16x9-cover.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Block-building world with parkour, crafting and lots of game modes.","cat":"other","src":"CrazyGames","likes":7000000,"platform":"Web"},
+ {"name":"Ragdoll Archers","url":"https://www.crazygames.com/embed/ragdoll-archers","img":"https://imgs.crazygames.com/ragdoll-archers_16x9/20250926080758/ragdoll-archers_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Floppy stickman archery duels with upgrades.","cat":"other","src":"CrazyGames","likes":2600000,"platform":"Web"},
+ {"name":"Wrestle Bros","url":"https://www.crazygames.com/embed/wrestle-bros","img":"https://imgs.crazygames.com/wrestle-bros_16x9/20250320082313/wrestle-bros_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Silly pro wrestling with body slams and big moves.","cat":"other","src":"CrazyGames","likes":242000,"platform":"Web"},
+ {"name":"Build and Crush","url":"https://www.crazygames.com/embed/build-and-crush","img":"https://imgs.crazygames.com/build-and-crush_16x9/20261026101231/build-and-crush_16x9-cover.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Build things up, then smash them down, alone or with others.","cat":"other","src":"CrazyGames","likes":261000,"platform":"Web"},
+ {"name":"Basket Random","url":"https://www.crazygames.com/embed/basket-random","img":"https://imgs.crazygames.com/basket-random_16x9/20240617090207/basket-random_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Wobbly 2-player basketball where every court is different.","cat":"other","src":"CrazyGames","likes":556000,"platform":"Web"},
+ {"name":"Soccer Random","url":"https://www.crazygames.com/embed/soccer-random","img":"https://imgs.crazygames.com/games/soccer-random/cover_16x9-1732744645362.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Wobbly 2-player soccer with one-button controls.","cat":"other","src":"CrazyGames","likes":283000,"platform":"Web"},
+ {"name":"Golf Orbit","url":"https://www.crazygames.com/embed/golf-orbit","img":"https://imgs.crazygames.com/golf-orbit_16x9/20240620070701/golf-orbit_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Hit golf balls so far they reach space.","cat":"other","src":"CrazyGames","likes":486000,"platform":"Web"},
+ {"name":"Basketball Orbit","url":"https://www.crazygames.com/embed/basketball-orbit","img":"https://imgs.crazygames.com/basketball-orbit_16x9/20250505030520/basketball-orbit_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Launch basketballs higher and higher, past the sky.","cat":"other","src":"CrazyGames","likes":112000,"platform":"Web"},
+ {"name":"Mini Golf Club","url":"https://www.crazygames.com/embed/mini-golf-club","img":"https://imgs.crazygames.com/mini-golf-club_16x9/20260609101725/mini-golf-club_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Online mini golf races on themed courses.","cat":"other","src":"CrazyGames","likes":251000,"platform":"Web"},
+ {"name":"8 Ball Billiards Classic","url":"https://www.crazygames.com/embed/8-ball-billiards-classic","img":"https://imgs.crazygames.com/8-ball-billiards-classic_16x9/20231108025958/8-ball-billiards-classic_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Classic pool against the computer or a friend.","cat":"other","src":"CrazyGames","likes":613000,"platform":"Web"},
+ {"name":"8 Ball Pool Multiplayer","url":"https://www.crazygames.com/embed/8-ball-pool-billiards-multiplayer","img":"https://imgs.crazygames.com/8-ball-pool-billiards-multiplayer_16x9/20260722044342/8-ball-pool-billiards-multiplayer_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Pool matches against friends or players online.","cat":"other","src":"CrazyGames","likes":287000,"platform":"Web"},
+ {"name":"Penalty Shooters 2","url":"https://www.crazygames.com/embed/penalty-shooters-2","img":"https://imgs.crazygames.com/penalty-shooters-2_16x9/20261016023506/penalty-shooters-2_16x9-cover.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Pick a team and win penalty shootouts as shooter and goalie.","cat":"other","src":"CrazyGames","likes":210000,"platform":"Web"},
+ {"name":"BasketBros","url":"https://www.crazygames.com/embed/basketbros","img":"https://imgs.crazygames.com/basketbros_16x9/20251107022434/basketbros_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Fast arcade basketball, solo or with friends.","cat":"other","src":"CrazyGames","likes":192000,"platform":"Web"},
+ {"name":"2 Minute Football","url":"https://www.crazygames.com/embed/qb-legend","img":"https://imgs.crazygames.com/qb-legend_16x9/20251222081515/qb-legend_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Play quarterback and lead your team through the playoffs.","cat":"other","src":"CrazyGames","likes":56000,"platform":"Web"},
+ {"name":"Bloons Tower Defense 3","url":"https://www.crazygames.com/embed/bloons-tower-defense-3","img":"https://imgs.crazygames.com/games/bloons-tower-defense-3/cover-1684226806810.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Monkeys, bombs and more pop the bloons across new tracks.","cat":"other","src":"CrazyGames"},
+ {"name":"Bloons Tower Defense 4","url":"https://www.crazygames.com/embed/bloons-tower-defense-4","img":"https://imgs.crazygames.com/games/bloons-tower-defense-4/cover-1688039016364.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"The classic Flash tower defense: keep the bloons off the path.","cat":"other","src":"CrazyGames","likes":112000},
+ {"name":"Kingdom Rush","url":"https://www.crazygames.com/embed/kingdom-rush","img":"https://imgs.crazygames.com/games/kingdom-rush/cover-1687954641924.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Tough, much-loved castle defense against orcs, trolls and wizards.","cat":"other","src":"CrazyGames"},
+ {"name":"Age of War","url":"https://www.crazygames.com/embed/age-of-war","img":"https://imgs.crazygames.com/ageofwar.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Defend your base and advance through the ages, from cavemen to the future.","cat":"other","src":"CrazyGames","likes":48000},
+ {"name":"Hex Empire","url":"https://www.crazygames.com/embed/hex-empire","img":"https://imgs.crazygames.com/hexempireb.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Turn-based strategy: grow one nation and take over the map.","cat":"other","src":"CrazyGames"},
+ {"name":"Kiomet","url":"https://www.crazygames.com/embed/kiomet-com","img":"https://imgs.crazygames.com/kiomet-com_16x9/20260216051539/kiomet-com_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Real-time online strategy: capture towers and grow your kingdom.","cat":"other","src":"CrazyGames","likes":84000,"platform":"Web"},
+ {"name":"Screw Out: Bolts and Nuts","url":"https://www.crazygames.com/embed/screw-out-bolts-and-nuts","img":"https://imgs.crazygames.com/screw-out-bolts-and-nuts_16x9/20250711094331/screw-out-bolts-and-nuts_16x9-cover?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Unscrew bolts and sort them by color.","cat":"other","src":"CrazyGames","likes":76000,"platform":"Web"},
+ {"name":"Papa's Pizzeria","url":"https://www.crazygames.com/embed/papas-pizzeria","img":"https://imgs.crazygames.com/games/papas-pizzeria/cover-1628776612329.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Take orders, top pizzas and bake them just right.","cat":"other","src":"CrazyGames","likes":61000},
+ {"name":"Papa's Cupcakeria","url":"https://www.crazygames.com/embed/papas-cupcakeria","img":"https://imgs.crazygames.com/games/papas-cupcakeria/cover-1676906717857.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Bake and decorate cupcakes for picky customers.","cat":"other","src":"CrazyGames","likes":66000},
+ {"name":"Papa's Burgeria","url":"https://www.crazygames.com/embed/papa-s-burgeria","img":"https://imgs.crazygames.com/games/papa-s-burgeria/cover-1629987418058.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Grill and build burgers exactly how customers want them.","cat":"other","src":"CrazyGames","likes":49000},
+ {"name":"Jacksmith","url":"https://www.crazygames.com/embed/jacksmith","img":"https://imgs.crazygames.com/games/jacksmith/cover-1684221283970.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Forge weapons for your soldiers, then march into battle with them.","cat":"other","src":"CrazyGames","likes":53000},
+ {"name":"Duck Life","url":"https://www.crazygames.com/embed/ducklife","img":"https://imgs.crazygames.com/ducklife.png?metadata=none&quality=85&width=640&height=360&fit=crop","about":"Train a duck to run, swim and fly so it can win races.","cat":"other","src":"CrazyGames"},
+ {name:"Bloons Tower Defense 2",img:"https://imgs.crazygames.com/games/bloons-tower-defense-2/cover-1638358840555.png?metadata=none&quality=85&width=640&height=480&fit=crop",url:"https://www.crazygames.com/embed/bloons-tower-defense-2",about:"More towers, more balloons, three difficulties.",cat:"other",src:"CrazyGames"},
+ {name:"Bloons",img:"https://imgs.crazygames.com/bloons.png?metadata=none&quality=85&width=640&height=480&fit=crop",url:"https://www.crazygames.com/embed/bloons",about:"The original: pop balloons with darts.",cat:"other",src:"CrazyGames"},
+ ...MY_ROMS.map(g=>({...g,url:"site:"+g.rom,cat:"mine"}))];
+/* Library details: when each built-in game was added, which are featured, and their platform */
+const CORES={nes:"NES",snes:"SNES",gb:"Game Boy",gba:"Game Boy Advance",n64:"Nintendo 64",nds:"Nintendo DS",segaMD:"Sega Genesis",segaMS:"Sega Master System",segaGG:"Sega Game Gear",psx:"PlayStation",atari2600:"Atari 2600"};
+const BATCH1=["Universal Paperclips","A Dark Room","Kittens Game"],BATCH2=["Incremancer","Antimatter Dimensions","Trimps","Evolve","Candy Box 2","Swarm Simulator"];
+const OLDGX=["Fundamental","The Silly Caverns","Celestial Incremental","Rejected Draft","Points Progression","DodecaDragons","One Trillion Free Draws","Calculator Evolution","Download RAM Idle","Download RAM Idle 2","BIOTOMATA","Terraformental","Little Dig Game"];
+const FEATURED=["Incremancer","DodecaDragons","Antimatter Dimensions","Bloons Tower Defense 2"];
+function enrich(p,i){
+  if(!p.added)p.added=p.cat==="mine"?(Date.parse(p.date||"")||0):Date.parse(BATCH1.includes(p.name)?"2026-12-14T21:43:00-06:00":BATCH2.includes(p.name)?"2026-12-14T21:53:00-06:00":p.src==="Galaxy"&&!OLDGX.includes(p.name)?"2026-12-14T23:05:00-06:00":p.src==="CrazyGames"&&!["Bloons","Bloons Tower Defense 2"].includes(p.name)?"2026-12-14T23:25:00-06:00":"2026-12-14T22:00:00-06:00")-i*1000;
+  if(p.featured==null)p.featured=FEATURED.includes(p.name);
+  if(!p.platform)p.platform=p.core?(CORES[p.core]||p.core):p.src==="Galaxy"?"Galaxy":p.src==="CrazyGames"?"Flash":"Web";
+  return p;
+}
+PICKS.forEach(enrich);
+const $=id=>document.getElementById(id);
+let catFilter="all",gList="";
+let games=[],store=null,current=null,ready=false,pendingImg;
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function cleanUrl(v){
+  v=(v||"").trim().replace(/^http:\/\//i,"https://");
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(v))v="https://"+v;
+  try{const u=new URL(v);return u.protocol==="https:"&&u.hostname.includes(".")?u.href:null}catch(e){return null}
+}
+const pickFor=g=>PICKS.find(p=>p.url===g.url);
+function picture(g,name){
+  const src=(g.img&&g.img.startsWith("data:image/"))?g.img:(pickFor(g)||{}).img;
+  if(src){const i=new Image();i.src=src;i.alt="";i.loading="lazy";if((pickFor(g)||{}).icon&&!(g.img||"").startsWith("data:"))i.className="icon";i.onerror=()=>i.replaceWith(el("span","noimg",name));return i}
+  return el("span","noimg",name);
+}
+/* ROMs live in this browser's IndexedDB; the shelf entry only points at them */
+function idb(){return new Promise((res,rej)=>{const q=indexedDB.open("shelf-roms",1);q.onupgradeneeded=()=>q.result.createObjectStore("roms");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function romDo(mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("roms",mode),q=fn(t.objectStore("roms"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+const romPut=(id,blob)=>romDo("readwrite",s=>s.put(blob,id)),romGet=id=>romDo("readonly",s=>s.get(id)),romDel=id=>romDo("readwrite",s=>s.delete(id));
+const EXT={nes:"nes",smc:"snes",sfc:"snes",gb:"gb",gbc:"gb",gba:"gba",n64:"n64",z64:"n64",v64:"n64",nds:"nds",md:"segaMD",gen:"segaMD",smd:"segaMD",sms:"segaMS",gg:"segaGG",cue:"psx",a26:"atari2600"};
+const js=v=>JSON.stringify(v).replace(/</g,"\\u003c");
+async function playRom(g){
+  if(window.claude){$("msg").textContent="ROM games only play on your own website, not on the Claude link.";return}
+  let rom;
+  if(g.url.startsWith("site:"))rom=new URL(g.url.slice(5),location.href).href;
+  else{let blob;try{blob=await romGet(g.url.slice(4))}catch(e){}
+    if(!blob){$("msg").textContent="That ROM isn't saved in this browser. Add it again from your computer.";return}
+    rom=URL.createObjectURL(blob);}
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}#game{width:100%;height:100%}</style></head><body><div id="game"></div><script>EJS_player="#game";EJS_core=${js(g.core||"nes")};EJS_gameUrl=${js(rom)};EJS_gameName=${js(g.name)};EJS_pathtodata="https://cdn.emulatorjs.org/stable/data/";<\/script><script src="https://cdn.emulatorjs.org/stable/data/loader.js"><\/script></body></html>`;
+  const f=$("frame");f.dataset.url="";f.src=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  $("ptitle").textContent=g.name;$("pnew").style.display="none";$("hint").textContent="Your ROM plays from this browser. Progress saves here too.";
+  $("player").classList.add("on");document.body.style.overflow="hidden";
+}
+function openPlayer(name,u){
+  $("pnew").style.display="";$("hint").textContent="Game stays blank or shows an error? That site doesn't allow playing inside other pages, so use Open in new tab for that one.";
+  if(!u)return;
+  const f=$("frame");if(f.dataset.url!==u){f.src=u;f.dataset.url=u}
+  $("ptitle").textContent=name;$("pnew").href=u;
+  $("player").classList.add("on");document.body.style.overflow="hidden";
+}
+$("pclose").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$("player").classList.remove("on");document.body.style.overflow=""};
+$("pfull").onclick=()=>{const p=$("player");(p.requestFullscreen?p.requestFullscreen():Promise.reject()).catch(()=>{})};
+function launch(g,onPlay){
+  if(/^(rom|site):/.test(g.url||"")){if(onPlay)onPlay();playRom(g);return}
+  const u=cleanUrl(g.url);if(!u)return;
+  if(onPlay)onPlay();
+  const pick=pickFor(g);
+  if(window.claude||(pick&&pick.tab)){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}
+  else openPlayer(g.name,u);
+}
+function card(g,{sub,onPlay,acts}){
+  const pick=pickFor(g)||{},c=el("article","card"),t=el("button","thumb"),cap=el("div","cap"),meta=el("div","meta"),a=el("div","acts");
+  t.setAttribute("aria-label","Details for "+g.name);t.append(picture(g,g.name));t.onclick=()=>openInfo(g,onPlay);
+  if(pick.tab)c.append(el("span","tag","new tab"));
+  if(gList&&pick.ranks&&pick.ranks[gList])c.append(el("span","rank","#"+pick.ranks[gList]));
+  if(pick.platform&&pick.platform!=="Web"&&pick.src!=="Galaxy")meta.append(el("span","",pick.platform));
+  if(pick.by)meta.append(el("span","","by "+pick.by));
+  if(pick.hearts)meta.append(el("span","","♥ "+pick.hearts.toLocaleString()));
+  if(pick.stars)meta.append(el("span","r",pick.stars+" ★"));
+  if(pick.likes)meta.append(el("span","","👍 "+fmtK(pick.likes)));
+  cap.append(el("h3","",g.name));if(meta.childNodes.length)cap.append(meta);if(sub)cap.append(el("p","about",sub));
+  const p=el("button","primary","▶ play");p.onclick=()=>launch(g,onPlay);a.append(p,...acts);cap.append(a);
+  c.append(t,cap);
+  c.dataset.name=g.name.toLowerCase();c.dataset.cat=pick.cat||"";c.dataset.list=gList&&pick.ranks&&pick.ranks[gList]?"1":"";c.dataset.plat=pick.platform||(g.url&&g.url.startsWith("rom:")?CORES[g.core]||"":"Web");
+  return c;
+}
+const fmtK=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,"")+"M":n>=1e3?Math.round(n/1e3)+"K":String(n);
+const pinned=p=>games.some(g=>g.url===p.url);
+function pinBtn(p){
+  const b=el("button","",pinned(p)?"✓ pinned":"+ pin");b.disabled=!ready||pinned(p);b.onclick=()=>add(p.name,p.url);return b;
+}
+function render(){
+  const mine=$("mine");mine.textContent="";
+  const list=[...games].sort((a,b)=>(b.lastPlayed||b.added||0)-(a.lastPlayed||a.added||0));
+  $("count").textContent=list.length;
+  if(ready&&!list.length)mine.append(el("p","empty dim","Press + pin on any game below to keep it up here."));
+  for(const g of list){
+    const e=el("button","","edit");e.onclick=()=>openEdit(g.id);
+    const romSub=g.url.startsWith("rom:")?"ROM game · "+(CORES[g.core]||""):"";
+    mine.append(card(g,{sub:romSub&&!g.note?romSub:g.note?g.note.slice(0,70)+(g.note.length>70?"…":""):(g.lastPlayed?"Last played "+new Date(g.lastPlayed).toLocaleDateString():"Not played yet"),onPlay:()=>write(g.id,{...g,lastPlayed:Date.now()}),acts:[e]}));
+  }
+  const fill=(box,items)=>{const grid=$(box);grid.textContent="";for(const p of items)grid.append(card(p,{sub:p.about,acts:[pinBtn(p)]}))};
+  fill("feat",PICKS.filter(p=>p.featured));
+  fill("recent",[...PICKS].filter(p=>p.added).sort((a,b)=>b.added-a.added).slice(0,8));
+  fill("site",PICKS.filter(p=>p.cat==="mine"));
+  fill("picks",gList?PICKS.filter(p=>p.ranks&&p.ranks[gList]).sort((a,b)=>a.ranks[gList]-b.ranks[gList]):PICKS.filter(p=>p.cat==="inc"));
+  fill("others",PICKS.filter(p=>p.cat==="other"));
+  const plat=$("plat"),cur=plat.value,names=[...new Set(PICKS.map(p=>p.platform))].sort();
+  $("find").placeholder="🔍  Search "+PICKS.length+" games by name…";
+  plat.length=1;for(const n of names){const o=el("option","",n);o.value=n;plat.append(o)}plat.value=names.includes(cur)?cur:"";
+  filter();
+}
+function filter(){
+  const q=$("find").value.trim().toLowerCase(),pl=$("plat").value;
+  for(const c of document.querySelectorAll(".card"))
+    c.hidden=(!!q&&!c.dataset.name.includes(q))||(catFilter!=="all"&&c.dataset.cat!==catFilter)||(!!pl&&c.dataset.plat!==pl)||(!!gList&&!c.dataset.list);
+  let shown=0;
+  for(const [sec,box] of [["mine-sec","mine"],["feat-sec","feat"],["recent-sec","recent"],["site-sec","site"],["inc-sec","picks"],["other-sec","others"]]){
+    const searching=!!q||catFilter!=="all"||!!pl||!!gList;
+    if(searching&&(box==="feat"||box==="recent")){$(sec).hidden=$(box).hidden=true;continue}
+    const any=[...$(box).querySelectorAll(".card")].some(c=>!c.hidden),empty=$(box).querySelector(".empty");
+    const show=any||(box==="mine"&&!!empty&&!q&&catFilter==="all"&&!pl&&!gList);
+    $(sec).hidden=$(box).hidden=!show;if(any)shown++;
+  }
+  $("nores").textContent=shown?"":"No games match. Try another search or filter.";
+}
+$("find").addEventListener("input",filter);
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.querySelector("dialog[open]")){e.preventDefault();$("find").focus()}});
+$("plat").addEventListener("change",filter);
+$("glist").addEventListener("change",()=>{gList=$("glist").value;$("inc-sec").querySelector("span").textContent=gList?$("glist").selectedOptions[0].textContent+", in Galaxy's order":"most played and top rated";render();if(gList)$("inc-sec").scrollIntoView({behavior:"smooth"})});
+for(const b of document.querySelectorAll("#cats .chip"))b.onclick=()=>{
+  catFilter=b.dataset.cat;for(const x of document.querySelectorAll("#cats .chip"))x.setAttribute("aria-pressed",String(x===b));filter();
+};
+function openInfo(g,onPlay){
+  const pick=pickFor(g)||{},d=$("info");
+  $("ipic").textContent="";$("ipic").append(picture(g,g.name));
+  $("ititle").textContent=g.name;$("iabout").textContent=pick.about||g.note||"";
+  const facts=$("ifacts");facts.textContent="";
+  const fact=(k,v)=>{if(v){facts.append(el("dt","",k),el("dd","",v))}};
+  fact("Category",{inc:"Incremental",other:"Other games",mine:"Made here"}[pick.cat]||"Your link");
+  fact("Platform",pick.platform||(g.url.startsWith("rom:")?CORES[g.core]:"Web"));
+  fact("Made by",pick.by);
+  if(pick.stars)fact("Galaxy rating",pick.stars+" ★ · ♥ "+pick.hearts.toLocaleString());
+  if(pick.likes)fact("CrazyGames likes",fmtK(pick.likes));
+  if(pick.added)fact("Added",new Date(pick.added).toLocaleDateString());
+  if(pick.tab)fact("Plays in","A new tab, because its site doesn't allow playing inside other pages");
+  $("iplay").onclick=()=>{d.close();launch(g,onPlay)};
+  const pin=$("ipin"),isPick=!!pickFor(g)&&!g.id;
+  pin.hidden=!isPick;if(isPick){pin.textContent=pinned(g)?"✓ pinned":"+ pin";pin.disabled=!ready||pinned(g);pin.onclick=async()=>{if(await add(g.name,g.url)){pin.textContent="✓ pinned";pin.disabled=true}}}
+  const site=$("isite"),u=/^https:/.test(g.url||"")?g.url:"";site.hidden=!u;site.style.display=u?"":"none";if(u)site.href=u;
+  d.showModal();
+}
+$("iclose").onclick=()=>$("info").close();
+$("info").addEventListener("click",e=>{if(e.target===$("info"))$("info").close()});
+async function write(id,data){
+  const {id:_,...body}=data;
+  try{await store.set(id,body);return true}
+  catch(e){$("msg").textContent="That didn't save. Check your connection and try again.";return false}
+}
+async function add(name,url){
+  if(games.some(g=>g.url===url)){$("msg").textContent="That game is already on your shelf.";return false}
+  $("msg").textContent="";
+  return write("g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{name,url,note:"",save:"",img:"",added:Date.now(),lastPlayed:0});
+}
+$("add").addEventListener("submit",async e=>{
+  e.preventDefault();if(!ready)return;
+  const name=$("name").value.trim(),url=cleanUrl($("url").value);
+  if(!name||!url){$("msg").textContent="Enter a name and a full web link, like https://example.com/game";return}
+  if(await add(name,url))$("add").reset();
+});
+function showPic(){const g=games.find(x=>x.id===current)||{};$("epic").textContent="";$("epic").append(picture({...g,img:pendingImg},"none"))}
+function openEdit(id){
+  const g=games.find(x=>x.id===id);if(!g)return;current=id;pendingImg=g.img||"";
+  $("dtitle").textContent=g.name;$("ename").value=g.name;$("eurl").value=g.url;$("eurl").disabled=g.url.startsWith("rom:");$("enote").value=g.note||"";$("esave").value=g.save||"";
+  $("dmsg").textContent="";$("del").textContent="Remove game";showPic();$("dlg").showModal();
+}
+$("pickimg").onclick=()=>$("file").click();
+$("clearimg").onclick=()=>{pendingImg="";showPic()};
+$("file").onchange=()=>{
+  const f=$("file").files[0];$("file").value="";if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{
+    const c=document.createElement("canvas");c.width=320;c.height=240;const x=c.getContext("2d");
+    const s=Math.max(320/img.width,240/img.height),w=img.width*s,h=img.height*s;
+    x.drawImage(img,(320-w)/2,(240-h)/2,w,h);pendingImg=c.toDataURL("image/jpeg",.82);URL.revokeObjectURL(url);showPic();
+    $("dmsg").textContent="Picture ready. Press Save changes to keep it.";
+  };
+  img.onerror=()=>{$("dmsg").textContent="That file isn't a picture this browser can open. Try a PNG or JPG."};
+  img.src=url;
+};
+$("close").onclick=()=>$("dlg").close();
+$("esavebtn").onclick=async()=>{
+  const g=games.find(x=>x.id===current),name=$("ename").value.trim(),url=g&&g.url.startsWith("rom:")?g.url:cleanUrl($("eurl").value);
+  if(!g)return;if(!name||!url){$("dmsg").textContent="The game needs a name and a full web link.";return}
+  const ok=await write(current,{...g,name,url,img:pendingImg,note:$("enote").value,save:$("esave").value});
+  $("dmsg").textContent=ok?"Saved.":"That didn't save. The save code may be too long, so keep a copy in a text file.";
+  if(ok)$("dtitle").textContent=name;
+};
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("esave").value);$("dmsg").textContent="Copied."}
+  catch(e){$("esave").select();$("dmsg").textContent="Press Ctrl+C (or Cmd+C) to copy."}
+};
+$("del").onclick=async()=>{
+  if($("del").textContent!=="Click again to remove"){$("del").textContent="Click again to remove";return}
+  const g=games.find(x=>x.id===current);
+  try{await store.remove(current);if(g&&g.url.startsWith("rom:"))romDel(g.url.slice(4)).catch(()=>{});$("dlg").close()}catch(e){$("dmsg").textContent="Couldn't remove it. Try again."}
+};
+
+$("addrom").onclick=()=>{if(!ready)return;$("romfile").value="";$("romname").value="";$("rommsg").textContent="";$("romdlg").showModal()};
+$("romcancel").onclick=()=>$("romdlg").close();
+$("romfile").onchange=()=>{
+  const f=$("romfile").files[0];if(!f)return;
+  const ext=(f.name.split(".").pop()||"").toLowerCase();if(EXT[ext])$("romcore").value=EXT[ext];
+  if(!$("romname").value)$("romname").value=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").slice(0,80);
+};
+$("romok").onclick=async()=>{
+  const f=$("romfile").files[0],name=$("romname").value.trim();
+  if(!f||!name){$("rommsg").textContent="Choose a ROM file and give it a name.";return}
+  const id="r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await romPut(id,f)}catch(e){$("rommsg").textContent="This browser couldn't save the file. It may be too big, or private browsing may be on.";return}
+  const ok=await write("g"+id,{name,url:"rom:"+id,core:$("romcore").value,note:"",save:"",img:"",added:Date.now(),lastPlayed:0});
+  if(ok)$("romdlg").close();else $("rommsg").textContent="That didn't save. Try again.";
+};
+
+function loaded(list,note){games=list;ready=true;$("addbtn").disabled=false;$("status").textContent=note;render()}
+function useBrowser(){
+  const KEY="idle-shelf";let data={};
+  try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+  const list=()=>Object.entries(data).map(([id,v])=>({...v,id}));
+  const flush=()=>{localStorage.setItem(KEY,JSON.stringify(data));games=list();render()};
+  store={set:async(id,v)=>{const old=data[id];data[id]=v;try{flush()}catch(e){if(old)data[id]=old;else delete data[id];throw e}},remove:async id=>{delete data[id];flush()}};
+  loaded(list(),"Your shelf is saved in this browser.");
+}
+/* Games added from the admin dashboard (only on the Netlify site) */
+async function loadRemote(){
+  if(window.claude||location.protocol==="file:")return;
+  try{
+    const r=await fetch("/api/games",{headers:{accept:"application/json"}});
+    if(!r.ok||!(r.headers.get("content-type")||"").includes("json"))return;
+    const {games:list}=await r.json();
+    for(const g of list||[]){
+      if(PICKS.some(p=>p.url===g.url))continue;
+      PICKS.push(enrich({name:g.title,url:g.url,about:g.description,cat:g.category,by:g.by||"",platform:g.platform||"Web",img:g.cover||"",featured:!!g.featured,added:Date.parse(g.createdAt)||0,tab:!!g.newTab,remote:true},0));
+    }
+    render();
+  }catch(e){}
+}
+async function start(){
+  render();loadRemote();
+  const c=window.claude;
+  const db=c&&await c.use("db"),user=c&&await c.use("user");
+  const uid=user&&await user.id();
+  if(!db||!uid)return useBrowser();
+  const base="data/users/"+uid;
+  store={set:(id,v)=>db.doc(base+"/"+id).set(v),remove:id=>db.doc(base+"/"+id).delete()};
+  const slow=setTimeout(()=>{if(!ready)$("status").textContent="Still loading. Reload the page if this doesn't change."},10000);
+  db.collection(base).onSnapshot(
+    s=>{clearTimeout(slow);loaded(s.docs.map(d=>({...d.data(),id:d.id})),"Your shelf is saved to your Claude account.")},
+    ()=>{clearTimeout(slow);$("status").textContent="Couldn't load your shelf. Reload the page to try again."});
+}
+start().catch(useBrowser);
+</script>
+</body>
+</html>

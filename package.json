@@ -1,0 +1,14 @@
+{
+  "name": "school-game-shelf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "School Game Shelf: game library website with a Netlify back end and admin dashboard",
+  "scripts": {
+    "dev": "netlify dev",
+    "test": "node tests/api.test.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "8.1.0"
+  }
+}
